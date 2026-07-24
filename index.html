@@ -1,0 +1,434 @@
+<style>
+  .app{padding:1rem 0;font-family:var(--font-sans)}
+  .tabs{display:flex;gap:4px;margin-bottom:1.5rem;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .tab{font-size:13px;padding:6px 14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--color-text-secondary);background:none;border-top:none;border-left:none;border-right:none}
+  .tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+  .panel{display:none}.panel.active{display:block}
+  .section-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.04em}
+  .slot-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .slot-label{font-size:13px;color:var(--color-text-secondary);width:48px}
+  .tier-btn{width:34px;height:34px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px;font-weight:500;cursor:pointer}
+  .tier-btn.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+  .tier-btn:hover:not(.active){background:var(--color-background-secondary)}
+  .result-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:1rem;margin-top:1.5rem}
+  .result-label{font-size:13px;color:var(--color-text-secondary);margin-bottom:4px}
+  .result-value{font-size:28px;font-weight:500;color:var(--color-text-primary)}
+  .result-grade{font-size:14px;color:var(--color-text-secondary);margin-top:2px}
+  .bd-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+  .bd-label{color:var(--color-text-secondary)}.bd-val{font-weight:500}
+  .divider{border-top:0.5px solid var(--color-border-tertiary);margin:12px 0}
+  .add-btn{font-size:13px;padding:6px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;margin-top:8px}
+  .add-btn:hover{background:var(--color-background-secondary)}
+  .inv-total{font-size:15px;font-weight:500;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);display:flex;justify-content:space-between}
+  .remove-btn{font-size:11px;color:var(--color-text-danger);cursor:pointer;padding:2px 6px;border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);background:none}
+  .sim-btn{font-size:13px;padding:8px 20px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;margin-top:1rem}
+  .sim-btn:hover{background:var(--color-background-secondary)}
+  .sim-btn:disabled{opacity:0.5;cursor:not-allowed}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1rem}
+  .stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem}
+  .stat-lbl{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+  .stat-val{font-size:20px;font-weight:500}
+  .progress-wrap{background:var(--color-background-secondary);border-radius:3px;height:6px;margin-top:1rem}
+  .progress-bar{height:6px;border-radius:3px;background:var(--color-background-info);transition:width 0.2s}
+  .log{font-size:12px;color:var(--color-text-secondary);margin-top:8px;min-height:18px}
+  .setting-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .setting-label{font-size:13px;color:var(--color-text-secondary);width:140px;flex-shrink:0}
+  .setting-val{font-size:13px;font-weight:500;min-width:52px;text-align:right}
+  .cost-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  .cost-table th{text-align:left;color:var(--color-text-secondary);font-weight:500;padding:4px 8px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .cost-table td{padding:4px 8px;color:var(--color-text-primary)}
+  .cost-table tr:nth-child(even) td{background:var(--color-background-secondary)}
+  .recalc-btn{font-size:12px;padding:4px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer}
+  .recalc-btn:hover{background:var(--color-background-secondary)}
+  .recalc-btn:disabled{opacity:0.5;cursor:not-allowed}
+  .hint{font-size:11px;color:var(--color-text-tertiary);margin-top:2px;margin-bottom:1.5rem}
+</style>
+
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('value',this)">Gem value</button>
+    <button class="tab" onclick="showTab('sim',this)">Target sim</button>
+    <button class="tab" onclick="showTab('inventory',this)">Inventory</button>
+    <button class="tab" onclick="showTab('settings',this)">Settings</button>
+  </div>
+
+  <div id="panel-value" class="panel active">
+    <div class="section-title">Select tiers</div>
+    <div class="slot-row"><span class="slot-label">Slot 1</span><div id="btns-0" style="display:flex;gap:4px"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 2</span><div id="btns-1" style="display:flex;gap:4px"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 3</span><div id="btns-2" style="display:flex;gap:4px"></div></div>
+    <div class="result-card">
+      <div class="result-label">Estimated value</div>
+      <div class="result-value" id="val-result">—</div>
+      <div class="result-grade" id="val-grade"></div>
+      <div class="divider"></div>
+      <div id="val-bd"></div>
+    </div>
+  </div>
+
+  <div id="panel-sim" class="panel">
+    <div class="section-title">Target grade</div>
+    <div class="slot-row"><span class="slot-label">Slot 1</span><div id="sbtns-0" style="display:flex;gap:4px"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 2</span><div id="sbtns-1" style="display:flex;gap:4px"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 3</span><div id="sbtns-2" style="display:flex;gap:4px"></div></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:1rem">
+      <span class="slot-label" style="width:60px">Trials</span>
+      <input type="range" min="20" max="500" step="10" value="100" id="trials-slider" style="flex:1" oninput="document.getElementById('trials-out').textContent=this.value">
+      <span id="trials-out" style="font-size:13px;font-weight:500;min-width:32px">100</span>
+    </div>
+    <button class="sim-btn" id="run-btn" onclick="runSim()">Run simulation</button>
+    <div class="progress-wrap" id="prog-wrap" style="display:none"><div class="progress-bar" id="prog-bar" style="width:0%"></div></div>
+    <div class="log" id="sim-log"></div>
+    <div class="stat-grid" id="sim-stats" style="display:none">
+      <div class="stat-card"><div class="stat-lbl">Average</div><div class="stat-val" id="s-avg">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Median</div><div class="stat-val" id="s-med">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">P90</div><div class="stat-val" id="s-p90">—</div></div>
+    </div>
+  </div>
+
+  <div id="panel-inventory" class="panel">
+    <div class="section-title">Your gems</div>
+    <div id="inv-list"></div>
+    <button class="add-btn" onclick="addGem()">+ Add gem</button>
+    <div class="inv-total" id="inv-total" style="display:none">
+      <span style="color:var(--color-text-secondary)">Total inventory value</span>
+      <span id="inv-total-val"></span>
+    </div>
+  </div>
+
+  <div id="panel-settings" class="panel">
+    <div class="section-title">Upgrade chance</div>
+    <div class="setting-row">
+      <span class="setting-label">Merge / cut %</span>
+      <input type="number" id="pup-input" min="5" max="60" step="0.001" value="26.365"
+        style="font-size:13px;padding:6px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);width:100px"
+        oninput="onPupInputChange(this.value)">
+      <span style="font-size:13px;color:var(--color-text-secondary)">%</span>
+    </div>
+
+    <div class="section-title">Calibration simulations</div>
+    <div class="setting-row">
+      <span class="setting-label">Sims per tier</span>
+      <input type="range" min="10" max="1000" step="10" value="50" id="recalc-trials-slider" style="flex:1" oninput="onRecalcTrialsChange(this.value)">
+      <span class="setting-val" id="recalc-trials-out">50</span>
+    </div>
+    <div class="hint" id="recalc-hint">50 sims × 6 tiers ≈ 5 min</div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div class="section-title" style="margin-bottom:0">Slot cost table</div>
+      <button class="recalc-btn" id="recalc-btn" onclick="recalcCosts()">Recalculate from sim</button>
+    </div>
+    <div id="recalc-log" style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;min-height:16px"></div>
+    <div class="progress-wrap" id="recalc-prog-wrap" style="display:none"><div class="progress-bar" id="recalc-prog-bar" style="width:0%"></div></div>
+    <table class="cost-table">
+      <thead><tr><th>Tier</th><th>Cost per slot (raw gems)</th><th>X/X/X value</th></tr></thead>
+      <tbody id="cost-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const TIERS=['F','E','D','C','B','A','S'];
+const ALL_PERMS=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+const BATCH=16;
+
+// Normalized slot costs: F=0.0835 so EV of one cut = 1 raw gem
+let SLOT_COST={0:0.0835,1:1.4135,2:5.4135,3:37.3835,4:170.0835,5:477.7835,6:2128.0835};
+let P_UP=0.26365;
+let RECALC_TRIALS=50;
+
+function gv(g){return g.reduce((s,t)=>s+SLOT_COST[t],0)}
+function fmt(v){return v<10?v.toFixed(2):Math.round(v).toLocaleString()}
+function fmtR(v){return fmt(v)+' raw'}
+
+function makeBtns(prefix,slots,onChange){
+  for(let s=0;s<3;s++){
+    const wrap=document.getElementById(prefix+s);
+    wrap.innerHTML='';
+    TIERS.forEach((t,ti)=>{
+      const b=document.createElement('button');
+      b.className='tier-btn'+(slots[s]===ti?' active':'');
+      b.textContent=t;
+      b.onclick=()=>{slots[s]=ti;makeBtns(prefix,slots,onChange);onChange();};
+      wrap.appendChild(b);
+    });
+  }
+}
+
+const vSlots=[0,0,0];
+function updateVal(){
+  const s=[...vSlots].sort((a,b)=>b-a);
+  const v=gv(s);
+  document.getElementById('val-result').textContent=fmtR(v);
+  document.getElementById('val-grade').textContent=s.map(t=>TIERS[t]).join(' / ');
+  document.getElementById('val-bd').innerHTML=s.map((t,i)=>`<div class="bd-row"><span class="bd-label">Slot ${i+1} (${TIERS[t]})</span><span class="bd-val">${fmt(SLOT_COST[t])} raw</span></div>`).join('');
+}
+makeBtns('btns-',vSlots,updateVal);
+updateVal();
+
+const sSlots=[3,3,3];
+makeBtns('sbtns-',sSlots,()=>{});
+
+function cutGem(){
+  const g=[0,0,0];
+  while(Math.random()<P_UP){
+    const slot=Math.floor(Math.random()*3);
+    if(g[slot]<6)g[slot]++;
+  }
+  return g;
+}
+
+function bestRot(fodder,main){
+  let best=-1,bestR=fodder;
+  for(const p of ALL_PERMS){
+    const r=[fodder[p[0]],fodder[p[1]],fodder[p[2]]];
+    const sc=r.reduce((s,f,i)=>s+(f>main[i]?2:f===main[i]?1:0),0);
+    if(sc>best){best=sc;bestR=r;}
+  }
+  return bestR;
+}
+
+function doMerge(a,b){
+  const rot=bestRot(b,a);
+  const res=a.slice();
+  for(let i=0;i<3;i++){
+    if(rot[i]>a[i])res[i]=Math.min(a[i]+1,6);
+    else if(rot[i]===a[i]&&Math.random()<P_UP)res[i]=Math.min(a[i]+1,6);
+  }
+  return res;
+}
+
+function tournament(gems){
+  let pool=gems.slice();
+  while(pool.length>1){
+    pool.sort((a,b)=>gv(b)-gv(a));
+    const next=[];
+    for(let i=0;i<pool.length-1;i+=2)next.push(doMerge(pool[i],pool[i+1]));
+    if(pool.length%2===1)next.push(pool[pool.length-1]);
+    pool=next;
+  }
+  return pool[0];
+}
+
+function meetTarget(gem,target){
+  const gs=[...gem].sort((a,b)=>b-a);
+  const ts=[...target].sort((a,b)=>b-a);
+  return gs.every((g,i)=>g>=ts[i]);
+}
+
+let simRunning=false;
+async function runSim(){
+  if(simRunning)return;
+  simRunning=true;
+  const btn=document.getElementById('run-btn');
+  btn.disabled=true;
+  const target=[...sSlots];
+  const nTrials=parseInt(document.getElementById('trials-slider').value);
+  const tStr=[...target].sort((a,b)=>b-a).map(t=>TIERS[t]).join('/');
+  document.getElementById('sim-stats').style.display='none';
+  document.getElementById('prog-wrap').style.display='block';
+  document.getElementById('prog-bar').style.width='0%';
+  document.getElementById('sim-log').textContent='Running...';
+  const costs=[];
+  const chunkSize=5;
+  for(let i=0;i<nTrials;i+=chunkSize){
+    const end=Math.min(i+chunkSize,nTrials);
+    for(let j=i;j<end;j++){
+      const winners=[];let raw=0,met=false;
+      while(!met&&raw<500000){
+        const batch=Array.from({length:BATCH},cutGem);
+        raw+=BATCH;
+        winners.push(tournament(batch));
+        if(meetTarget(tournament(winners.slice()),target)){met=true;}
+      }
+      if(met)costs.push(raw);
+    }
+    document.getElementById('prog-bar').style.width=Math.round(end/nTrials*100)+'%';
+    document.getElementById('sim-log').textContent=`${end}/${nTrials} trials...`;
+    await new Promise(r=>setTimeout(r,0));
+  }
+  costs.sort((a,b)=>a-b);
+  const avg=costs.reduce((s,v)=>s+v,0)/costs.length;
+  const med=costs[Math.floor(costs.length*0.5)];
+  const p90=costs[Math.floor(costs.length*0.9)];
+  document.getElementById('s-avg').textContent=fmtR(avg);
+  document.getElementById('s-med').textContent=fmtR(med);
+  document.getElementById('s-p90').textContent=fmtR(p90);
+  document.getElementById('sim-stats').style.display='grid';
+  document.getElementById('prog-wrap').style.display='none';
+  document.getElementById('sim-log').textContent=`Done — ${costs.length} trials for ${tStr}`;
+  btn.disabled=false;
+  simRunning=false;
+}
+
+const inventory=[];
+function addGem(slots){inventory.push(slots?[...slots]:[0,0,0]);renderInv();}
+function removeGem(idx){inventory.splice(idx,1);renderInv();}
+function setInvSlot(idx,slot,tier){inventory[idx][slot]=tier;renderInv();}
+function renderInv(){
+  const list=document.getElementById('inv-list');
+  list.innerHTML='';
+  if(!inventory.length){
+    list.innerHTML='<div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">No gems added yet.</div>';
+    document.getElementById('inv-total').style.display='none';
+    return;
+  }
+  const maxV=Math.max(...inventory.map(g=>gv([...g].sort((a,b)=>b-a))));
+  inventory.forEach((gem,idx)=>{
+    const sorted=[...gem].sort((a,b)=>b-a);
+    const v=gv(sorted);
+    const pct=maxV>0?v/maxV*100:0;
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--color-border-tertiary)';
+    const selWrap=document.createElement('div');
+    selWrap.style.cssText='display:flex;gap:6px;align-items:center';
+    [0,1,2].forEach(s=>{
+      const sel=document.createElement('select');
+      sel.style.cssText='font-size:13px;padding:4px 6px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)';
+      TIERS.forEach((t,ti)=>{const opt=document.createElement('option');opt.value=ti;opt.textContent=t;if(gem[s]===ti)opt.selected=true;sel.appendChild(opt);});
+      sel.onchange=e=>setInvSlot(idx,s,parseInt(e.target.value));
+      selWrap.appendChild(sel);
+      if(s<2){const sep=document.createElement('span');sep.textContent='/';sep.style.cssText='font-size:13px;color:var(--color-text-tertiary)';selWrap.appendChild(sep);}
+    });
+    row.appendChild(selWrap);
+    const right=document.createElement('div');
+    right.style.cssText='display:flex;align-items:center;gap:8px;flex:1;min-width:120px';
+    right.innerHTML=`<div style="flex:1;background:var(--color-background-secondary);border-radius:3px;height:5px"><div style="height:5px;border-radius:3px;background:var(--color-background-info);width:${pct.toFixed(1)}%"></div></div><span style="font-size:13px;color:var(--color-text-secondary);min-width:64px;text-align:right">${fmtR(v)}</span><button class="remove-btn" onclick="removeGem(${idx})">×</button>`;
+    row.appendChild(right);
+    list.appendChild(row);
+  });
+  const total=inventory.reduce((s,g)=>s+gv([...g].sort((a,b)=>b-a)),0);
+  document.getElementById('inv-total').style.display='flex';
+  document.getElementById('inv-total-val').textContent=fmtR(total);
+}
+
+function onPupInputChange(val){
+  const v=parseFloat(val);
+  if(isNaN(v)||v<5||v>60)return;
+  P_UP=v/100;
+  refreshAll();
+}
+
+function onRecalcTrialsChange(val){
+  RECALC_TRIALS=parseInt(val);
+  document.getElementById('recalc-trials-out').textContent=val;
+  const mins=Math.round(RECALC_TRIALS*0.1);
+  document.getElementById('recalc-hint').textContent=`${RECALC_TRIALS} sims × 6 tiers ≈ ${mins} min`;
+}
+
+function refreshAll(){updateVal();renderInv();renderCostTable();}
+
+function normalizeSlotCosts(rawCosts){
+  // rawCosts: array of 7 values [F_cost, E_cost, ..., S_cost]
+  // Compute EV of a cut using the full cut distribution approximation
+  // P(k upgrades to a specific slot) ~ geometric
+  // Instead use: add constant C to each slot so EV of cut = 1
+  // EV = sum over all gem outcomes of P(outcome) * gem_value
+  // Approximate: EV_old ≈ 0.75 * scale (from python sim), so C = (1 - EV_old) / 3
+  // For simplicity: compute EV numerically from cut distribution
+  const p = P_UP;
+  const pFail = 1 - p;
+  // Build approximate slot distribution
+  const slotProb = new Array(7).fill(0);
+  let cumP = 1.0;
+  // P(slot gets exactly k upgrades in a cut) using geometric on rounds
+  // Each round: slot picked w/ prob 1/3, upgraded w/ prob p, round continues w/ prob p
+  // P(slot ends at tier k) = sum_r P(R=r) * C(r,k) * (1/3)^k * (2/3)^(r-k)
+  for(let r=0;r<40;r++){
+    const pR = Math.pow(p,r) * pFail;
+    if(pR < 1e-12) break;
+    for(let k=0;k<=Math.min(r,6);k++){
+      let binom = 1;
+      for(let i=0;i<k;i++) binom *= (r-i)/(i+1);
+      const pk = binom * Math.pow(1/3,k) * Math.pow(2/3,r-k);
+      if(k < 6) slotProb[k] += pR * pk;
+      else {
+        // accumulate >= 6
+        let pkge6 = 0;
+        for(let j=6;j<=r;j++){
+          let b2=1; for(let i=0;i<j;i++) b2*=(r-i)/(i+1);
+          pkge6 += b2 * Math.pow(1/3,j) * Math.pow(2/3,r-j);
+        }
+        slotProb[6] += pR * pkge6;
+        break;
+      }
+    }
+  }
+  // EV of a cut with rawCosts
+  let evOld = 0;
+  for(let t1=0;t1<7;t1++) for(let t2=0;t2<7;t2++) for(let t3=0;t3<7;t3++){
+    evOld += slotProb[t1]*slotProb[t2]*slotProb[t3]*(rawCosts[t1]+rawCosts[t2]+rawCosts[t3]);
+  }
+  // Add constant C per slot so EV = 1
+  const C = (1 - evOld) / 3;
+  return rawCosts.map(v => Math.max(0, v + C));
+}
+
+let recalcRunning=false;
+async function recalcCosts(){
+  if(recalcRunning)return;
+  recalcRunning=true;
+  document.getElementById('recalc-btn').disabled=true;
+  const log=document.getElementById('recalc-log');
+  const progWrap=document.getElementById('recalc-prog-wrap');
+  const progBar=document.getElementById('recalc-prog-bar');
+  progWrap.style.display='block';
+  progBar.style.width='0%';
+  const TARGETS=[[1,1,1],[2,2,2],[3,3,3],[4,4,4],[5,5,5],[6,6,6]];
+  const rawCosts=[0];
+  const totalSteps=TARGETS.length*RECALC_TRIALS;
+  let stepsDone=0;
+  for(let ti=0;ti<TARGETS.length;ti++){
+    const target=TARGETS[ti];
+    const tierName=TIERS[ti+1];
+    const allCosts=[];
+    for(let trial=0;trial<RECALC_TRIALS;trial++){
+      const winners=[];let raw=0,met=false;
+      while(!met&&raw<300000){
+        const batch=Array.from({length:BATCH},cutGem);
+        raw+=BATCH;
+        winners.push(tournament(batch));
+        if(meetTarget(tournament(winners.slice()),target)){met=true;}
+      }
+      if(met)allCosts.push(raw);
+      stepsDone++;
+      if(stepsDone%5===0){
+        progBar.style.width=Math.round(stepsDone/totalSteps*100)+'%';
+        log.textContent=`Calibrating ${tierName}/${tierName}/${tierName}... ${trial+1}/${RECALC_TRIALS}`;
+        await new Promise(r=>setTimeout(r,0));
+      }
+    }
+    const avg=allCosts.reduce((s,v)=>s+v,0)/allCosts.length;
+    rawCosts.push(avg/3);
+    log.textContent=`${tierName}/${tierName}/${tierName} done — avg ${fmt(avg)} raw (${ti+1}/6)`;
+    await new Promise(r=>setTimeout(r,0));
+  }
+  // Normalize so EV of one cut = 1 raw gem
+  const normalized = normalizeSlotCosts(rawCosts);
+  SLOT_COST = Object.fromEntries(normalized.map((c,i)=>[i,c]));
+  progWrap.style.display='none';
+  log.textContent=`Done! F/F/F = ${fmt(SLOT_COST[0]*3)} raw · recalibrated at ${(P_UP*100).toFixed(3)}% · ${RECALC_TRIALS} sims/tier`;
+  refreshAll();
+  document.getElementById('recalc-btn').disabled=false;
+  recalcRunning=false;
+}
+
+function renderCostTable(){
+  document.getElementById('cost-tbody').innerHTML=TIERS.map((t,i)=>`
+    <tr>
+      <td><strong>${t}</strong></td>
+      <td>${fmt(SLOT_COST[i])}</td>
+      <td>${fmtR(SLOT_COST[i]*3)}</td>
+    </tr>`).join('');
+}
+
+function showTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+[[2,2,0],[2,2,1],[2,2,2],[2,4,2],[2,4,4],[3,0,0],[3,1,2],[3,2,1],[3,2,3],[3,3,4]].forEach(addGem);
+renderCostTable();
+</script>
