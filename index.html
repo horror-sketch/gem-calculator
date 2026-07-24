@@ -42,6 +42,11 @@
   .recalc-btn:hover{background:var(--color-background-secondary)}
   .recalc-btn:disabled{opacity:0.5;cursor:not-allowed}
   .hint{font-size:11px;color:var(--color-text-tertiary);margin-top:2px;margin-bottom:1.5rem}
+  .paste-area{width:100%;box-sizing:border-box;font-size:12px;padding:8px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);resize:vertical;min-height:80px;font-family:monospace}
+  .paste-btn{font-size:13px;padding:6px 14px;border:0.5px solid var(--color-border-info);border-radius:var(--border-radius-md);background:var(--color-background-info);color:var(--color-text-info);cursor:pointer;margin-top:8px}
+  .paste-btn:hover{opacity:0.85}
+  .parse-log{font-size:12px;color:var(--color-text-secondary);margin-top:6px;min-height:16px}
+  .qty-badge{font-size:10px;background:var(--color-background-secondary);border-radius:10px;padding:1px 6px;color:var(--color-text-secondary);margin-left:4px}
 </style>
 
 <div class="app">
@@ -87,9 +92,17 @@
   </div>
 
   <div id="panel-inventory" class="panel">
-    <div class="section-title">Your gems</div>
+    <div class="section-title">Paste inventory</div>
+    <textarea class="paste-area" id="paste-input" placeholder="Paste your in-game inventory here..."></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <button class="paste-btn" onclick="parseAndImport()">Import</button>
+      <button class="add-btn" onclick="clearInv()">Clear all</button>
+    </div>
+    <div class="parse-log" id="parse-log"></div>
+    <div class="divider"></div>
+    <div class="section-title" style="margin-top:8px">Gems</div>
     <div id="inv-list"></div>
-    <button class="add-btn" onclick="addGem()">+ Add gem</button>
+    <button class="add-btn" onclick="addGem()">+ Add gem manually</button>
     <div class="inv-total" id="inv-total" style="display:none">
       <span style="color:var(--color-text-secondary)">Total inventory value</span>
       <span id="inv-total-val"></span>
@@ -132,7 +145,6 @@ const TIERS=['F','E','D','C','B','A','S'];
 const ALL_PERMS=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
 const BATCH=16;
 
-// Normalized slot costs: F=0.0835 so EV of one cut = 1 raw gem
 let SLOT_COST={0:0.0835,1:1.4135,2:5.4135,3:37.3835,4:170.0835,5:477.7835,6:2128.0835};
 let P_UP=0.26365;
 let RECALC_TRIALS=50;
@@ -261,45 +273,138 @@ async function runSim(){
   simRunning=false;
 }
 
+// ── INVENTORY ──
+// Each entry: { slots: [t1,t2,t3], qty: N }
 const inventory=[];
-function addGem(slots){inventory.push(slots?[...slots]:[0,0,0]);renderInv();}
+
+function parseAndImport(){
+  const text=document.getElementById('paste-input').value;
+  const lines=text.split('\n');
+  const gradeRe=/\[([^\]]+)\]/g;
+  // quantity: a standalone integer on the line (not part of a % or decimal)
+  const qtyRe=/(?<![.\d])(\d+)(?!\s*[.%])/g;
+  let imported=0, skipped=0;
+
+  for(const line of lines){
+    if(!line.trim()) continue;
+    // Extract grade from brackets
+    const bracketMatch=[...line.matchAll(gradeRe)];
+    if(!bracketMatch.length){skipped++;continue;}
+    const bracketContent=bracketMatch[0][1]; // e.g. "Garnet A/A/A"
+    // Find grade pattern X/X/X
+    const gradeMatch=bracketContent.match(/([A-Fa-f]\/[A-Fa-f]\/[A-Fa-f])/);
+    if(!gradeMatch){skipped++;continue;}
+    const slots=gradeMatch[1].toUpperCase().split('/').map(t=>TIERS.indexOf(t));
+    if(slots.some(s=>s===-1)){skipped++;continue;}
+
+    // Extract quantity — look for standalone integers, pick the one that looks like qty
+    // Strategy: find all numbers on line, ignore ones preceded by + or followed by % or .
+    const cleanLine=line.replace(/\+[\d.]+%/g,'').replace(/[\d.]+%/g,'');
+    const nums=[...cleanLine.matchAll(/\b(\d+)\b/g)].map(m=>parseInt(m[1]));
+    const qty=nums.find(n=>n>=1&&n<=9999)||1;
+
+    // Check if grade already exists, merge qty
+    const existing=inventory.find(e=>e.slots.join()===slots.join());
+    if(existing){existing.qty+=qty;}
+    else{inventory.push({slots,qty});}
+    imported+=qty;
+  }
+
+  document.getElementById('parse-log').textContent=
+    imported>0?`Imported ${imported} gems.`+(skipped?` (${skipped} lines skipped)`:'')
+              :`Nothing imported. ${skipped} lines skipped.`;
+  document.getElementById('paste-input').value='';
+  renderInv();
+}
+
+function clearInv(){
+  inventory.length=0;
+  document.getElementById('parse-log').textContent='';
+  renderInv();
+}
+
+function addGem(slots){inventory.push({slots:slots?[...slots]:[0,0,0],qty:1});renderInv();}
 function removeGem(idx){inventory.splice(idx,1);renderInv();}
-function setInvSlot(idx,slot,tier){inventory[idx][slot]=tier;renderInv();}
+function setInvSlot(idx,slot,tier){inventory[idx].slots[slot]=tier;renderInv();}
+function setInvQty(idx,qty){
+  const q=parseInt(qty);
+  if(isNaN(q)||q<1)return;
+  inventory[idx].qty=q;
+  renderInv();
+}
+
 function renderInv(){
   const list=document.getElementById('inv-list');
   list.innerHTML='';
   if(!inventory.length){
-    list.innerHTML='<div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">No gems added yet.</div>';
+    list.innerHTML='<div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">No gems yet — paste inventory above or add manually.</div>';
     document.getElementById('inv-total').style.display='none';
     return;
   }
-  const maxV=Math.max(...inventory.map(g=>gv([...g].sort((a,b)=>b-a))));
-  inventory.forEach((gem,idx)=>{
-    const sorted=[...gem].sort((a,b)=>b-a);
-    const v=gv(sorted);
+
+  // Sort by value descending
+  const sorted=[...inventory].map((e,i)=>({...e,origIdx:i}))
+    .sort((a,b)=>gv([...b.slots].sort((x,y)=>y-x))-gv([...a.slots].sort((x,y)=>y-x)));
+
+  const maxV=Math.max(...sorted.map(e=>gv([...e.slots].sort((a,b)=>b-a))));
+
+  sorted.forEach(({slots,qty,origIdx})=>{
+    const s=[...slots].sort((a,b)=>b-a);
+    const v=gv(s);
+    const totalV=v*qty;
     const pct=maxV>0?v/maxV*100:0;
+    const gradeStr=s.map(t=>TIERS[t]).join('/');
+
     const row=document.createElement('div');
     row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--color-border-tertiary)';
-    const selWrap=document.createElement('div');
-    selWrap.style.cssText='display:flex;gap:6px;align-items:center';
-    [0,1,2].forEach(s=>{
+
+    const left=document.createElement('div');
+    left.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+
+    // Grade label
+    const gradeEl=document.createElement('span');
+    gradeEl.style.cssText='font-size:13px;font-weight:500;min-width:52px';
+    gradeEl.textContent=gradeStr;
+    left.appendChild(gradeEl);
+
+    // Slot selectors
+    [0,1,2].forEach(s2=>{
       const sel=document.createElement('select');
-      sel.style.cssText='font-size:13px;padding:4px 6px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)';
-      TIERS.forEach((t,ti)=>{const opt=document.createElement('option');opt.value=ti;opt.textContent=t;if(gem[s]===ti)opt.selected=true;sel.appendChild(opt);});
-      sel.onchange=e=>setInvSlot(idx,s,parseInt(e.target.value));
-      selWrap.appendChild(sel);
-      if(s<2){const sep=document.createElement('span');sep.textContent='/';sep.style.cssText='font-size:13px;color:var(--color-text-tertiary)';selWrap.appendChild(sep);}
+      sel.style.cssText='font-size:12px;padding:3px 5px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)';
+      TIERS.forEach((t,ti)=>{const opt=document.createElement('option');opt.value=ti;opt.textContent=t;if(slots[s2]===ti)opt.selected=true;sel.appendChild(opt);});
+      sel.onchange=e=>setInvSlot(origIdx,s2,parseInt(e.target.value));
+      left.appendChild(sel);
     });
-    row.appendChild(selWrap);
+
+    // Qty
+    const qtyWrap=document.createElement('div');
+    qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
+    qtyWrap.innerHTML=`<span style="font-size:12px;color:var(--color-text-secondary)">×</span>`;
+    const qtyInput=document.createElement('input');
+    qtyInput.type='number';qtyInput.min=1;qtyInput.value=qty;
+    qtyInput.style.cssText='width:52px;font-size:12px;padding:3px 5px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)';
+    qtyInput.oninput=e=>setInvQty(origIdx,e.target.value);
+    qtyWrap.appendChild(qtyInput);
+    left.appendChild(qtyWrap);
+    row.appendChild(left);
+
     const right=document.createElement('div');
-    right.style.cssText='display:flex;align-items:center;gap:8px;flex:1;min-width:120px';
-    right.innerHTML=`<div style="flex:1;background:var(--color-background-secondary);border-radius:3px;height:5px"><div style="height:5px;border-radius:3px;background:var(--color-background-info);width:${pct.toFixed(1)}%"></div></div><span style="font-size:13px;color:var(--color-text-secondary);min-width:64px;text-align:right">${fmtR(v)}</span><button class="remove-btn" onclick="removeGem(${idx})">×</button>`;
+    right.style.cssText='display:flex;align-items:center;gap:8px;flex:1;min-width:140px';
+    right.innerHTML=`
+      <div style="flex:1;background:var(--color-background-secondary);border-radius:3px;height:5px">
+        <div style="height:5px;border-radius:3px;background:var(--color-background-info);width:${pct.toFixed(1)}%"></div>
+      </div>
+      <span style="font-size:12px;color:var(--color-text-tertiary);min-width:52px;text-align:right">${fmtR(v)} ea</span>
+      <span style="font-size:13px;font-weight:500;min-width:64px;text-align:right">${fmtR(totalV)}</span>
+      <button class="remove-btn" onclick="removeGem(${origIdx})">×</button>`;
     row.appendChild(right);
     list.appendChild(row);
   });
-  const total=inventory.reduce((s,g)=>s+gv([...g].sort((a,b)=>b-a)),0);
+
+  const total=inventory.reduce((s,e)=>s+gv([...e.slots].sort((a,b)=>b-a))*e.qty,0);
+  const totalQty=inventory.reduce((s,e)=>s+e.qty,0);
   document.getElementById('inv-total').style.display='flex';
-  document.getElementById('inv-total-val').textContent=fmtR(total);
+  document.getElementById('inv-total-val').textContent=`${fmtR(total)} (${totalQty} gems)`;
 }
 
 function onPupInputChange(val){
@@ -319,49 +424,26 @@ function onRecalcTrialsChange(val){
 function refreshAll(){updateVal();renderInv();renderCostTable();}
 
 function normalizeSlotCosts(rawCosts){
-  // rawCosts: array of 7 values [F_cost, E_cost, ..., S_cost]
-  // Compute EV of a cut using the full cut distribution approximation
-  // P(k upgrades to a specific slot) ~ geometric
-  // Instead use: add constant C to each slot so EV of cut = 1
-  // EV = sum over all gem outcomes of P(outcome) * gem_value
-  // Approximate: EV_old ≈ 0.75 * scale (from python sim), so C = (1 - EV_old) / 3
-  // For simplicity: compute EV numerically from cut distribution
-  const p = P_UP;
-  const pFail = 1 - p;
-  // Build approximate slot distribution
-  const slotProb = new Array(7).fill(0);
-  let cumP = 1.0;
-  // P(slot gets exactly k upgrades in a cut) using geometric on rounds
-  // Each round: slot picked w/ prob 1/3, upgraded w/ prob p, round continues w/ prob p
-  // P(slot ends at tier k) = sum_r P(R=r) * C(r,k) * (1/3)^k * (2/3)^(r-k)
+  const p=P_UP, pFail=1-p;
+  const slotProb=new Array(7).fill(0);
   for(let r=0;r<40;r++){
-    const pR = Math.pow(p,r) * pFail;
-    if(pR < 1e-12) break;
+    const pR=Math.pow(p,r)*pFail;
+    if(pR<1e-12)break;
     for(let k=0;k<=Math.min(r,6);k++){
-      let binom = 1;
-      for(let i=0;i<k;i++) binom *= (r-i)/(i+1);
-      const pk = binom * Math.pow(1/3,k) * Math.pow(2/3,r-k);
-      if(k < 6) slotProb[k] += pR * pk;
-      else {
-        // accumulate >= 6
-        let pkge6 = 0;
-        for(let j=6;j<=r;j++){
-          let b2=1; for(let i=0;i<j;i++) b2*=(r-i)/(i+1);
-          pkge6 += b2 * Math.pow(1/3,j) * Math.pow(2/3,r-j);
-        }
-        slotProb[6] += pR * pkge6;
-        break;
+      let binom=1; for(let i=0;i<k;i++)binom*=(r-i)/(i+1);
+      if(k<6){slotProb[k]+=pR*binom*Math.pow(1/3,k)*Math.pow(2/3,r-k);}
+      else{
+        let pkge6=0;
+        for(let j=6;j<=r;j++){let b2=1;for(let i=0;i<j;i++)b2*=(r-i)/(i+1);pkge6+=b2*Math.pow(1/3,j)*Math.pow(2/3,r-j);}
+        slotProb[6]+=pR*pkge6; break;
       }
     }
   }
-  // EV of a cut with rawCosts
-  let evOld = 0;
-  for(let t1=0;t1<7;t1++) for(let t2=0;t2<7;t2++) for(let t3=0;t3<7;t3++){
-    evOld += slotProb[t1]*slotProb[t2]*slotProb[t3]*(rawCosts[t1]+rawCosts[t2]+rawCosts[t3]);
-  }
-  // Add constant C per slot so EV = 1
-  const C = (1 - evOld) / 3;
-  return rawCosts.map(v => Math.max(0, v + C));
+  let evOld=0;
+  for(let t1=0;t1<7;t1++)for(let t2=0;t2<7;t2++)for(let t3=0;t3<7;t3++)
+    evOld+=slotProb[t1]*slotProb[t2]*slotProb[t3]*(rawCosts[t1]+rawCosts[t2]+rawCosts[t3]);
+  const C=(1-evOld)/3;
+  return rawCosts.map(v=>Math.max(0,v+C));
 }
 
 let recalcRunning=false;
@@ -403,11 +485,10 @@ async function recalcCosts(){
     log.textContent=`${tierName}/${tierName}/${tierName} done — avg ${fmt(avg)} raw (${ti+1}/6)`;
     await new Promise(r=>setTimeout(r,0));
   }
-  // Normalize so EV of one cut = 1 raw gem
-  const normalized = normalizeSlotCosts(rawCosts);
-  SLOT_COST = Object.fromEntries(normalized.map((c,i)=>[i,c]));
+  const normalized=normalizeSlotCosts(rawCosts);
+  SLOT_COST=Object.fromEntries(normalized.map((c,i)=>[i,c]));
   progWrap.style.display='none';
-  log.textContent=`Done! F/F/F = ${fmt(SLOT_COST[0]*3)} raw · recalibrated at ${(P_UP*100).toFixed(3)}% · ${RECALC_TRIALS} sims/tier`;
+  log.textContent=`Done! F/F/F = ${fmt(SLOT_COST[0]*3)} raw · ${(P_UP*100).toFixed(3)}% · ${RECALC_TRIALS} sims/tier`;
   refreshAll();
   document.getElementById('recalc-btn').disabled=false;
   recalcRunning=false;
@@ -415,11 +496,7 @@ async function recalcCosts(){
 
 function renderCostTable(){
   document.getElementById('cost-tbody').innerHTML=TIERS.map((t,i)=>`
-    <tr>
-      <td><strong>${t}</strong></td>
-      <td>${fmt(SLOT_COST[i])}</td>
-      <td>${fmtR(SLOT_COST[i]*3)}</td>
-    </tr>`).join('');
+    <tr><td><strong>${t}</strong></td><td>${fmt(SLOT_COST[i])}</td><td>${fmtR(SLOT_COST[i]*3)}</td></tr>`).join('');
 }
 
 function showTab(name,el){
@@ -429,6 +506,6 @@ function showTab(name,el){
   document.getElementById('panel-'+name).classList.add('active');
 }
 
-[[2,2,0],[2,2,1],[2,2,2],[2,4,2],[2,4,4],[3,0,0],[3,1,2],[3,2,1],[3,2,3],[3,3,4]].forEach(addGem);
 renderCostTable();
+renderInv();
 </script>
