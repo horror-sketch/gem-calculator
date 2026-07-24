@@ -1,67 +1,312 @@
-<style>
-  .app{padding:1rem 0;font-family:var(--font-sans)}
-  .tabs{display:flex;gap:4px;margin-bottom:1.5rem;border-bottom:0.5px solid var(--color-border-tertiary)}
-  .tab{font-size:13px;padding:6px 14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--color-text-secondary);background:none;border-top:none;border-left:none;border-right:none}
-  .tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
-  .panel{display:none}.panel.active{display:block}
-  .section-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.04em}
-  .slot-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-  .slot-label{font-size:13px;color:var(--color-text-secondary);width:48px}
-  .tier-btn{width:34px;height:34px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px;font-weight:500;cursor:pointer}
-  .tier-btn.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
-  .tier-btn:hover:not(.active){background:var(--color-background-secondary)}
-  .result-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:1rem;margin-top:1.5rem}
-  .result-label{font-size:13px;color:var(--color-text-secondary);margin-bottom:4px}
-  .result-value{font-size:28px;font-weight:500;color:var(--color-text-primary)}
-  .result-grade{font-size:14px;color:var(--color-text-secondary);margin-top:2px}
-  .bd-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
-  .bd-label{color:var(--color-text-secondary)}.bd-val{font-weight:500}
-  .divider{border-top:0.5px solid var(--color-border-tertiary);margin:12px 0}
-  .add-btn{font-size:13px;padding:6px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;margin-top:8px}
-  .add-btn:hover{background:var(--color-background-secondary)}
-  .inv-total{font-size:15px;font-weight:500;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);display:flex;justify-content:space-between}
-  .remove-btn{font-size:11px;color:var(--color-text-danger);cursor:pointer;padding:2px 6px;border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);background:none}
-  .sim-btn{font-size:13px;padding:8px 20px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;margin-top:1rem}
-  .sim-btn:hover{background:var(--color-background-secondary)}
-  .sim-btn:disabled{opacity:0.5;cursor:not-allowed}
-  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1rem}
-  .stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem}
-  .stat-lbl{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
-  .stat-val{font-size:20px;font-weight:500}
-  .progress-wrap{background:var(--color-background-secondary);border-radius:3px;height:6px;margin-top:1rem}
-  .progress-bar{height:6px;border-radius:3px;background:var(--color-background-info);transition:width 0.2s}
-  .log{font-size:12px;color:var(--color-text-secondary);margin-top:8px;min-height:18px}
-  .setting-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-  .setting-label{font-size:13px;color:var(--color-text-secondary);width:140px;flex-shrink:0}
-  .setting-val{font-size:13px;font-weight:500;min-width:52px;text-align:right}
-  .cost-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-  .cost-table th{text-align:left;color:var(--color-text-secondary);font-weight:500;padding:4px 8px;border-bottom:0.5px solid var(--color-border-tertiary)}
-  .cost-table td{padding:4px 8px;color:var(--color-text-primary)}
-  .cost-table tr:nth-child(even) td{background:var(--color-background-secondary)}
-  .recalc-btn{font-size:12px;padding:4px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer}
-  .recalc-btn:hover{background:var(--color-background-secondary)}
-  .recalc-btn:disabled{opacity:0.5;cursor:not-allowed}
-  .hint{font-size:11px;color:var(--color-text-tertiary);margin-top:2px;margin-bottom:1.5rem}
-  .paste-area{width:100%;box-sizing:border-box;font-size:12px;padding:8px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);resize:vertical;min-height:80px;font-family:monospace}
-  .paste-btn{font-size:13px;padding:6px 14px;border:0.5px solid var(--color-border-info);border-radius:var(--border-radius-md);background:var(--color-background-info);color:var(--color-text-info);cursor:pointer;margin-top:8px}
-  .paste-btn:hover{opacity:0.85}
-  .parse-log{font-size:12px;color:var(--color-text-secondary);margin-top:6px;min-height:16px}
-  .qty-badge{font-size:10px;background:var(--color-background-secondary);border-radius:10px;padding:1px 6px;color:var(--color-text-secondary);margin-left:4px}
-</style>
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gem Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-<div class="app">
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('value',this)">Gem value</button>
-    <button class="tab" onclick="showTab('sim',this)">Target sim</button>
-    <button class="tab" onclick="showTab('inventory',this)">Inventory</button>
-    <button class="tab" onclick="showTab('settings',this)">Settings</button>
+    /* ── DARK THEME ── */
+    [data-theme="dark"] {
+      --bg:        #0a0e1a;
+      --bg2:       #111827;
+      --bg3:       #1a2235;
+      --bg4:       #1e2d42;
+      --border:    #1e3a5f;
+      --border2:   #2a4a6e;
+      --text:      #e8f4f8;
+      --text2:     #7ab8cc;
+      --text3:     #3d7a95;
+      --accent:    #2dd4bf;
+      --accent-bg: #0d2d2a;
+      --accent2:   #67e8f9;
+      --btn-bg:    #132030;
+      --btn-hover: #1a2d42;
+      --danger:    #f87171;
+      --danger-bg: #2a1010;
+      --shadow:    0 2px 12px rgba(0,0,0,0.5);
+    }
+
+    /* ── LIGHT THEME ── */
+    [data-theme="light"] {
+      --bg:        #FFFAF0;
+      --bg2:       #FFF1E0;
+      --bg3:       #FFE2A8;
+      --bg4:       #FFD08A;
+      --border:    #FCB06D;
+      --border2:   #e09050;
+      --text:      #1a0f00;
+      --text2:     #6b3a10;
+      --text3:     #a06030;
+      --accent:    #c05010;
+      --accent-bg: #FFD08A;
+      --accent2:   #8b2500;
+      --btn-bg:    #FFE2A8;
+      --btn-hover: #FFD08A;
+      --danger:    #c0392b;
+      --danger-bg: #ffe0dc;
+      --shadow:    0 2px 12px rgba(180,100,0,0.15);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 28px 16px 80px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .subtitle { font-size: 12px; color: var(--text3); }
+
+    /* ── THEME TOGGLE ── */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text2);
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .theme-toggle:hover { background: var(--bg3); }
+    .theme-icon { font-size: 15px; }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .tab {
+      font-size: 13px;
+      padding: 9px 18px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      color: var(--text2);
+      background: none;
+      border-top: none; border-left: none; border-right: none;
+      transition: color 0.15s;
+      font-weight: 500;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--text); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── SECTION TITLE ── */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 14px;
+    }
+
+    /* ── TIER BUTTONS ── */
+    .slot-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .slot-label { font-size: 13px; color: var(--text2); width: 50px; flex-shrink: 0; }
+    .tier-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tier-btn {
+      width: 38px; height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--btn-bg);
+      color: var(--text2);
+      font-size: 13px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    .tier-btn:hover:not(.active) { background: var(--btn-hover); color: var(--text); border-color: var(--border2); }
+    .tier-btn.active { background: #0d2d2a; color: #B2FFFF; border-color: #B2FFFF; }
+    [data-theme="light"] .tier-btn.active { background: #FFD08A; color: #7a2000; border-color: #c05010; }
+
+    /* ── RESULT CARD ── */
+    .result-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 22px;
+      box-shadow: var(--shadow);
+    }
+    .result-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+    .result-value { font-size: 36px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+    .result-grade { font-size: 15px; color: var(--accent); margin-top: 4px; font-weight: 600; }
+    .divider { border-top: 1px solid var(--border); margin: 16px 0; }
+    .bd-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; }
+    .bd-label { color: var(--text2); }
+    .bd-val { font-weight: 600; color: var(--text); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      font-size: 13px;
+      padding: 8px 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--btn-bg);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--btn-hover); border-color: var(--border2); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-accent {
+      background: var(--accent-bg);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .btn-accent:hover { opacity: 0.85; }
+    .btn-sm { font-size: 11px; padding: 3px 9px; }
+    .btn-danger { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+
+    /* ── PROGRESS ── */
+    .progress-wrap { background: var(--bg3); border-radius: 4px; height: 5px; margin-top: 14px; overflow: hidden; }
+    .progress-bar { height: 5px; border-radius: 4px; background: var(--accent); transition: width 0.2s; }
+    .log { font-size: 12px; color: var(--text2); margin-top: 10px; min-height: 18px; }
+
+    /* ── STAT GRID ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 16px; }
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-lbl { font-size: 11px; color: var(--text2); margin-bottom: 5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 20px; font-weight: 700; color: var(--accent); }
+
+    /* ── INVENTORY ── */
+    .paste-area {
+      width: 100%; min-height: 90px; resize: vertical;
+      font-size: 12px; font-family: monospace;
+      padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg2); color: var(--text);
+      transition: border-color 0.15s;
+    }
+    .paste-area:focus { outline: none; border-color: var(--accent); }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+    .parse-log { font-size: 12px; color: var(--text2); margin-top: 8px; min-height: 18px; }
+
+    .inv-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .inv-grade { font-size: 13px; font-weight: 700; min-width: 58px; color: var(--accent); }
+    .inv-sel {
+      font-size: 12px; padding: 4px 6px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--btn-bg); color: var(--text);
+      cursor: pointer;
+    }
+    .inv-sep { color: var(--text3); font-size: 12px; }
+    .inv-qty {
+      width: 56px; font-size: 12px; padding: 4px 6px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--btn-bg); color: var(--text);
+      -moz-appearance: textfield;
+    }
+    .inv-qty::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .inv-bar-wrap { flex: 1; min-width: 50px; background: var(--bg3); border-radius: 4px; height: 5px; }
+    .inv-bar { height: 5px; border-radius: 4px; background: var(--accent); }
+    .inv-val-ea { font-size: 11px; color: var(--text3); min-width: 64px; text-align: right; }
+    .inv-val-total { font-size: 13px; font-weight: 700; min-width: 72px; text-align: right; color: var(--text); }
+    .inv-total-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 16px; font-weight: 700;
+      margin-top: 16px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .inv-total-label { color: var(--text2); font-weight: 500; font-size: 13px; }
+
+    /* ── SETTINGS ── */
+    .setting-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .setting-label { font-size: 13px; color: var(--text2); width: 145px; flex-shrink: 0; }
+    .setting-input {
+      font-size: 13px; padding: 7px 11px; width: 110px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--btn-bg); color: var(--text);
+      -moz-appearance: textfield;
+    }
+    .setting-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .setting-input:focus { outline: none; border-color: var(--accent); }
+    .hint { font-size: 11px; color: var(--text3); margin-bottom: 18px; }
+    .cost-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    .cost-table th {
+      text-align: left; color: var(--text2); font-weight: 600;
+      padding: 8px 10px; border-bottom: 1px solid var(--border);
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .cost-table td { padding: 7px 10px; }
+    .cost-table tr:nth-child(even) td { background: var(--bg2); }
+    .cost-table tr:hover td { background: var(--bg3); }
+
+    input[type=range] { accent-color: var(--accent); }
+
+    /* ── EMPTY STATE ── */
+    .empty { font-size: 13px; color: var(--text3); padding: 12px 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>Gem Calculator</h1>
+      <p class="subtitle">Estimate gem values in raw gems based on tournament simulation</p>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()">
+      <span id="theme-label">Light</span>
+    </button>
   </div>
 
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('value',this)">Gem Value</button>
+    <button class="tab" onclick="showTab('sim',this)">Target Sim</button>
+    <button class="tab" onclick="showTab('inventory',this)">Inventory</button>
+    <button class="tab" onclick="showTab('settings',this)">Settings</button>
+    <button class="tab" onclick="showTab('info',this)">Info</button>
+  </div>
+
+  <!-- VALUE -->
   <div id="panel-value" class="panel active">
     <div class="section-title">Select tiers</div>
-    <div class="slot-row"><span class="slot-label">Slot 1</span><div id="btns-0" style="display:flex;gap:4px"></div></div>
-    <div class="slot-row"><span class="slot-label">Slot 2</span><div id="btns-1" style="display:flex;gap:4px"></div></div>
-    <div class="slot-row"><span class="slot-label">Slot 3</span><div id="btns-2" style="display:flex;gap:4px"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 1</span><div class="tier-btns" id="btns-0"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 2</span><div class="tier-btns" id="btns-1"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 3</span><div class="tier-btns" id="btns-2"></div></div>
     <div class="result-card">
       <div class="result-label">Estimated value</div>
       <div class="result-value" id="val-result">—</div>
@@ -71,17 +316,18 @@
     </div>
   </div>
 
+  <!-- SIM -->
   <div id="panel-sim" class="panel">
     <div class="section-title">Target grade</div>
-    <div class="slot-row"><span class="slot-label">Slot 1</span><div id="sbtns-0" style="display:flex;gap:4px"></div></div>
-    <div class="slot-row"><span class="slot-label">Slot 2</span><div id="sbtns-1" style="display:flex;gap:4px"></div></div>
-    <div class="slot-row"><span class="slot-label">Slot 3</span><div id="sbtns-2" style="display:flex;gap:4px"></div></div>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:1rem">
-      <span class="slot-label" style="width:60px">Trials</span>
+    <div class="slot-row"><span class="slot-label">Slot 1</span><div class="tier-btns" id="sbtns-0"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 2</span><div class="tier-btns" id="sbtns-1"></div></div>
+    <div class="slot-row"><span class="slot-label">Slot 3</span><div class="tier-btns" id="sbtns-2"></div></div>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:18px">
+      <span style="font-size:13px;color:var(--text2);width:60px;flex-shrink:0">Trials</span>
       <input type="range" min="20" max="500" step="10" value="100" id="trials-slider" style="flex:1" oninput="document.getElementById('trials-out').textContent=this.value">
-      <span id="trials-out" style="font-size:13px;font-weight:500;min-width:32px">100</span>
+      <span id="trials-out" style="font-size:14px;font-weight:700;min-width:36px;color:var(--accent)">100</span>
     </div>
-    <button class="sim-btn" id="run-btn" onclick="runSim()">Run simulation</button>
+    <div style="margin-top:16px"><button class="btn btn-accent" id="run-btn" onclick="runSim()">Run simulation</button></div>
     <div class="progress-wrap" id="prog-wrap" style="display:none"><div class="progress-bar" id="prog-bar" style="width:0%"></div></div>
     <div class="log" id="sim-log"></div>
     <div class="stat-grid" id="sim-stats" style="display:none">
@@ -91,52 +337,56 @@
     </div>
   </div>
 
+  <!-- INVENTORY -->
   <div id="panel-inventory" class="panel">
     <div class="section-title">Paste inventory</div>
-    <textarea class="paste-area" id="paste-input" placeholder="Paste your in-game inventory here..."></textarea>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
-      <button class="paste-btn" onclick="parseAndImport()">Import</button>
-      <button class="add-btn" onclick="clearInv()">Clear all</button>
+    <textarea class="paste-area" id="paste-input" placeholder="Paste your in-game inventory here&#10;e.g. [Garnet A/A/A] +4.32% A A A 1 0.00% Select"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-accent" onclick="parseAndImport()">Import</button>
+      <button class="btn" onclick="addGem()">+ Add manually</button>
+      <button class="btn btn-sm" onclick="clearInv()" style="margin-left:auto">Clear all</button>
     </div>
     <div class="parse-log" id="parse-log"></div>
     <div class="divider"></div>
-    <div class="section-title" style="margin-top:8px">Gems</div>
     <div id="inv-list"></div>
-    <button class="add-btn" onclick="addGem()">+ Add gem manually</button>
-    <div class="inv-total" id="inv-total" style="display:none">
-      <span style="color:var(--color-text-secondary)">Total inventory value</span>
+    <div id="inv-total-row" style="display:none" class="inv-total-row">
+      <span class="inv-total-label">Total inventory value</span>
       <span id="inv-total-val"></span>
     </div>
   </div>
 
+  <!-- SETTINGS -->
   <div id="panel-settings" class="panel">
     <div class="section-title">Upgrade chance</div>
     <div class="setting-row">
       <span class="setting-label">Merge / cut %</span>
-      <input type="number" id="pup-input" min="5" max="60" step="0.001" value="26.365"
-        style="font-size:13px;padding:6px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);width:100px"
-        oninput="onPupInputChange(this.value)">
-      <span style="font-size:13px;color:var(--color-text-secondary)">%</span>
+      <input class="setting-input" type="number" id="pup-input" min="5" max="60" step="0.001" value="25" oninput="onPupInputChange(this.value)">
+      <span style="font-size:13px;color:var(--text2)">%</span>
     </div>
 
-    <div class="section-title">Calibration simulations</div>
+    <div class="section-title">Calibration</div>
     <div class="setting-row">
       <span class="setting-label">Sims per tier</span>
       <input type="range" min="10" max="1000" step="10" value="50" id="recalc-trials-slider" style="flex:1" oninput="onRecalcTrialsChange(this.value)">
-      <span class="setting-val" id="recalc-trials-out">50</span>
+      <span style="font-size:14px;font-weight:700;min-width:40px;color:var(--accent)" id="recalc-trials-out">50</span>
     </div>
-    <div class="hint" id="recalc-hint">50 sims × 6 tiers ≈ 5 min</div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
       <div class="section-title" style="margin-bottom:0">Slot cost table</div>
-      <button class="recalc-btn" id="recalc-btn" onclick="recalcCosts()">Recalculate from sim</button>
+      <button class="btn btn-sm" id="recalc-btn" onclick="recalcCosts()">Recalculate from sim</button>
     </div>
-    <div id="recalc-log" style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;min-height:16px"></div>
+    <div class="log" id="recalc-log"></div>
     <div class="progress-wrap" id="recalc-prog-wrap" style="display:none"><div class="progress-bar" id="recalc-prog-bar" style="width:0%"></div></div>
     <table class="cost-table">
       <thead><tr><th>Tier</th><th>Cost per slot (raw gems)</th><th>X/X/X value</th></tr></thead>
       <tbody id="cost-tbody"></tbody>
     </table>
+  </div>
+
+  <!-- INFO -->
+  <div id="panel-info" class="panel">
+    <div class="section-title">Info</div>
+    <textarea id="info-text" readonly style="width:100%;min-height:400px;resize:vertical;font-size:13px;line-height:1.6;padding:14px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-family:inherit;cursor:default" placeholder=""></textarea>
   </div>
 </div>
 
@@ -146,13 +396,22 @@ const ALL_PERMS=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
 const BATCH=16;
 
 let SLOT_COST={0:0.0835,1:1.4135,2:5.4135,3:37.3835,4:170.0835,5:477.7835,6:2128.0835};
-let P_UP=0.26365;
+let P_UP=parseFloat(localStorage.getItem('gemCalc_pup')||'0.25');
 let RECALC_TRIALS=50;
 
 function gv(g){return g.reduce((s,t)=>s+SLOT_COST[t],0)}
 function fmt(v){return v<10?v.toFixed(2):Math.round(v).toLocaleString()}
 function fmtR(v){return fmt(v)+' raw'}
 
+// Theme
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',isDark?'light':'dark');
+  document.getElementById('theme-label').textContent=isDark?'Dark':'Light';
+}
+
+// Tier buttons
 function makeBtns(prefix,slots,onChange){
   for(let s=0;s<3;s++){
     const wrap=document.getElementById(prefix+s);
@@ -183,13 +442,9 @@ makeBtns('sbtns-',sSlots,()=>{});
 
 function cutGem(){
   const g=[0,0,0];
-  while(Math.random()<P_UP){
-    const slot=Math.floor(Math.random()*3);
-    if(g[slot]<6)g[slot]++;
-  }
+  while(Math.random()<P_UP){const slot=Math.floor(Math.random()*3);if(g[slot]<6)g[slot]++;}
   return g;
 }
-
 function bestRot(fodder,main){
   let best=-1,bestR=fodder;
   for(const p of ALL_PERMS){
@@ -199,17 +454,14 @@ function bestRot(fodder,main){
   }
   return bestR;
 }
-
 function doMerge(a,b){
-  const rot=bestRot(b,a);
-  const res=a.slice();
+  const rot=bestRot(b,a),res=a.slice();
   for(let i=0;i<3;i++){
     if(rot[i]>a[i])res[i]=Math.min(a[i]+1,6);
     else if(rot[i]===a[i]&&Math.random()<P_UP)res[i]=Math.min(a[i]+1,6);
   }
   return res;
 }
-
 function tournament(gems){
   let pool=gems.slice();
   while(pool.length>1){
@@ -221,10 +473,8 @@ function tournament(gems){
   }
   return pool[0];
 }
-
 function meetTarget(gem,target){
-  const gs=[...gem].sort((a,b)=>b-a);
-  const ts=[...target].sort((a,b)=>b-a);
+  const gs=[...gem].sort((a,b)=>b-a),ts=[...target].sort((a,b)=>b-a);
   return gs.every((g,i)=>g>=ts[i]);
 }
 
@@ -232,26 +482,22 @@ let simRunning=false;
 async function runSim(){
   if(simRunning)return;
   simRunning=true;
-  const btn=document.getElementById('run-btn');
-  btn.disabled=true;
-  const target=[...sSlots];
-  const nTrials=parseInt(document.getElementById('trials-slider').value);
+  document.getElementById('run-btn').disabled=true;
+  const target=[...sSlots],nTrials=parseInt(document.getElementById('trials-slider').value);
   const tStr=[...target].sort((a,b)=>b-a).map(t=>TIERS[t]).join('/');
   document.getElementById('sim-stats').style.display='none';
   document.getElementById('prog-wrap').style.display='block';
   document.getElementById('prog-bar').style.width='0%';
   document.getElementById('sim-log').textContent='Running...';
   const costs=[];
-  const chunkSize=5;
-  for(let i=0;i<nTrials;i+=chunkSize){
-    const end=Math.min(i+chunkSize,nTrials);
+  for(let i=0;i<nTrials;i+=5){
+    const end=Math.min(i+5,nTrials);
     for(let j=i;j<end;j++){
       const winners=[];let raw=0,met=false;
       while(!met&&raw<500000){
-        const batch=Array.from({length:BATCH},cutGem);
-        raw+=BATCH;
+        const batch=Array.from({length:BATCH},cutGem);raw+=BATCH;
         winners.push(tournament(batch));
-        if(meetTarget(tournament(winners.slice()),target)){met=true;}
+        if(meetTarget(tournament(winners.slice()),target))met=true;
       }
       if(met)costs.push(raw);
     }
@@ -261,182 +507,116 @@ async function runSim(){
   }
   costs.sort((a,b)=>a-b);
   const avg=costs.reduce((s,v)=>s+v,0)/costs.length;
-  const med=costs[Math.floor(costs.length*0.5)];
-  const p90=costs[Math.floor(costs.length*0.9)];
   document.getElementById('s-avg').textContent=fmtR(avg);
-  document.getElementById('s-med').textContent=fmtR(med);
-  document.getElementById('s-p90').textContent=fmtR(p90);
+  document.getElementById('s-med').textContent=fmtR(costs[Math.floor(costs.length*0.5)]);
+  document.getElementById('s-p90').textContent=fmtR(costs[Math.floor(costs.length*0.9)]);
   document.getElementById('sim-stats').style.display='grid';
   document.getElementById('prog-wrap').style.display='none';
   document.getElementById('sim-log').textContent=`Done — ${costs.length} trials for ${tStr}`;
-  btn.disabled=false;
+  document.getElementById('run-btn').disabled=false;
   simRunning=false;
 }
 
-// ── INVENTORY ──
-// Each entry: { slots: [t1,t2,t3], qty: N }
 const inventory=[];
-
 function parseAndImport(){
   const text=document.getElementById('paste-input').value;
   const lines=text.split('\n');
-  const gradeRe=/\[([^\]]+)\]/g;
-  // quantity: a standalone integer on the line (not part of a % or decimal)
-  const qtyRe=/(?<![.\d])(\d+)(?!\s*[.%])/g;
-  let imported=0, skipped=0;
-
+  let imported=0,skipped=0;
   for(const line of lines){
-    if(!line.trim()) continue;
-    // Extract grade from brackets
-    const bracketMatch=[...line.matchAll(gradeRe)];
-    if(!bracketMatch.length){skipped++;continue;}
-    const bracketContent=bracketMatch[0][1]; // e.g. "Garnet A/A/A"
-    // Find grade pattern X/X/X
-    const gradeMatch=bracketContent.match(/([A-Fa-f]\/[A-Fa-f]\/[A-Fa-f])/);
-    if(!gradeMatch){skipped++;continue;}
-    const slots=gradeMatch[1].toUpperCase().split('/').map(t=>TIERS.indexOf(t));
+    if(!line.trim())continue;
+    const bm=line.match(/\[([^\]]+)\]/);
+    if(!bm){skipped++;continue;}
+    const gm=bm[1].match(/([A-Fa-f]\/[A-Fa-f]\/[A-Fa-f])/);
+    if(!gm){skipped++;continue;}
+    const slots=gm[1].toUpperCase().split('/').map(t=>TIERS.indexOf(t));
     if(slots.some(s=>s===-1)){skipped++;continue;}
-
-    // Extract quantity — look for standalone integers, pick the one that looks like qty
-    // Strategy: find all numbers on line, ignore ones preceded by + or followed by % or .
-    const cleanLine=line.replace(/\+[\d.]+%/g,'').replace(/[\d.]+%/g,'');
-    const nums=[...cleanLine.matchAll(/\b(\d+)\b/g)].map(m=>parseInt(m[1]));
-    const qty=nums.find(n=>n>=1&&n<=9999)||1;
-
-    // Check if grade already exists, merge qty
-    const existing=inventory.find(e=>e.slots.join()===slots.join());
-    if(existing){existing.qty+=qty;}
-    else{inventory.push({slots,qty});}
+    const cl=line.replace(/\+[\d.]+%/g,'').replace(/[\d.]+%/g,'');
+    const nums=[...cl.matchAll(/\b(\d+)\b/g)].map(m=>parseInt(m[1]));
+    const qty=nums.find(n=>n>=1&&n<=99999)||1;
+    const ex=inventory.find(e=>e.slots.join()===slots.join());
+    if(ex)ex.qty+=qty; else inventory.push({slots,qty});
     imported+=qty;
   }
-
   document.getElementById('parse-log').textContent=
-    imported>0?`Imported ${imported} gems.`+(skipped?` (${skipped} lines skipped)`:'')
-              :`Nothing imported. ${skipped} lines skipped.`;
+    imported>0?`Imported ${imported} gems.`+(skipped?` (${skipped} lines skipped)`:''):
+    `Nothing imported. ${skipped} lines skipped.`;
   document.getElementById('paste-input').value='';
   renderInv();
 }
-
-function clearInv(){
-  inventory.length=0;
-  document.getElementById('parse-log').textContent='';
-  renderInv();
-}
-
+function clearInv(){inventory.length=0;document.getElementById('parse-log').textContent='';renderInv();}
 function addGem(slots){inventory.push({slots:slots?[...slots]:[0,0,0],qty:1});renderInv();}
 function removeGem(idx){inventory.splice(idx,1);renderInv();}
 function setInvSlot(idx,slot,tier){inventory[idx].slots[slot]=tier;renderInv();}
-function setInvQty(idx,qty){
-  const q=parseInt(qty);
-  if(isNaN(q)||q<1)return;
-  inventory[idx].qty=q;
-  renderInv();
-}
+function setInvQty(idx,qty){const q=parseInt(qty);if(!isNaN(q)&&q>=1){inventory[idx].qty=q;renderInv();}}
 
 function renderInv(){
   const list=document.getElementById('inv-list');
   list.innerHTML='';
   if(!inventory.length){
-    list.innerHTML='<div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">No gems yet — paste inventory above or add manually.</div>';
-    document.getElementById('inv-total').style.display='none';
+    list.innerHTML='<p class="empty">No gems yet — paste inventory above or add manually.</p>';
+    document.getElementById('inv-total-row').style.display='none';
     return;
   }
-
-  // Sort by value descending
   const sorted=[...inventory].map((e,i)=>({...e,origIdx:i}))
     .sort((a,b)=>gv([...b.slots].sort((x,y)=>y-x))-gv([...a.slots].sort((x,y)=>y-x)));
-
   const maxV=Math.max(...sorted.map(e=>gv([...e.slots].sort((a,b)=>b-a))));
-
   sorted.forEach(({slots,qty,origIdx})=>{
-    const s=[...slots].sort((a,b)=>b-a);
-    const v=gv(s);
-    const totalV=v*qty;
-    const pct=maxV>0?v/maxV*100:0;
-    const gradeStr=s.map(t=>TIERS[t]).join('/');
-
+    const s=[...slots].sort((a,b)=>b-a),v=gv(s),totalV=v*qty,pct=maxV>0?v/maxV*100:0;
     const row=document.createElement('div');
-    row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--color-border-tertiary)';
-
-    const left=document.createElement('div');
-    left.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
-
-    // Grade label
-    const gradeEl=document.createElement('span');
-    gradeEl.style.cssText='font-size:13px;font-weight:500;min-width:52px';
-    gradeEl.textContent=gradeStr;
-    left.appendChild(gradeEl);
-
-    // Slot selectors
-    [0,1,2].forEach(s2=>{
-      const sel=document.createElement('select');
-      sel.style.cssText='font-size:12px;padding:3px 5px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)';
-      TIERS.forEach((t,ti)=>{const opt=document.createElement('option');opt.value=ti;opt.textContent=t;if(slots[s2]===ti)opt.selected=true;sel.appendChild(opt);});
-      sel.onchange=e=>setInvSlot(origIdx,s2,parseInt(e.target.value));
-      left.appendChild(sel);
+    row.className='inv-row';
+    const gl=document.createElement('span');
+    gl.className='inv-grade';gl.textContent=s.map(t=>TIERS[t]).join('/');
+    row.appendChild(gl);
+    const sw=document.createElement('div');
+    sw.style.cssText='display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+    [0,1,2].forEach(si=>{
+      if(si>0){const sep=document.createElement('span');sep.className='inv-sep';sep.textContent='/';sw.appendChild(sep);}
+      const sel=document.createElement('select');sel.className='inv-sel';
+      TIERS.forEach((t,ti)=>{const o=document.createElement('option');o.value=ti;o.textContent=t;if(slots[si]===ti)o.selected=true;sel.appendChild(o);});
+      sel.onchange=e=>setInvSlot(origIdx,si,parseInt(e.target.value));
+      sw.appendChild(sel);
     });
-
-    // Qty
-    const qtyWrap=document.createElement('div');
-    qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
-    qtyWrap.innerHTML=`<span style="font-size:12px;color:var(--color-text-secondary)">×</span>`;
-    const qtyInput=document.createElement('input');
-    qtyInput.type='number';qtyInput.min=1;qtyInput.value=qty;
-    qtyInput.style.cssText='width:52px;font-size:12px;padding:3px 5px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)';
-    qtyInput.oninput=e=>setInvQty(origIdx,e.target.value);
-    qtyWrap.appendChild(qtyInput);
-    left.appendChild(qtyWrap);
-    row.appendChild(left);
-
+    row.appendChild(sw);
+    const qw=document.createElement('div');
+    qw.style.cssText='display:flex;align-items:center;gap:5px';
+    qw.innerHTML='<span style="font-size:12px;color:var(--text3)">×</span>';
+    const qi=document.createElement('input');qi.type='number';qi.min=1;qi.value=qty;qi.className='inv-qty';
+    qi.oninput=e=>setInvQty(origIdx,e.target.value);
+    qw.appendChild(qi);row.appendChild(qw);
     const right=document.createElement('div');
-    right.style.cssText='display:flex;align-items:center;gap:8px;flex:1;min-width:140px';
+    right.style.cssText='display:flex;align-items:center;gap:10px;flex:1;min-width:160px';
     right.innerHTML=`
-      <div style="flex:1;background:var(--color-background-secondary);border-radius:3px;height:5px">
-        <div style="height:5px;border-radius:3px;background:var(--color-background-info);width:${pct.toFixed(1)}%"></div>
-      </div>
-      <span style="font-size:12px;color:var(--color-text-tertiary);min-width:52px;text-align:right">${fmtR(v)} ea</span>
-      <span style="font-size:13px;font-weight:500;min-width:64px;text-align:right">${fmtR(totalV)}</span>
-      <button class="remove-btn" onclick="removeGem(${origIdx})">×</button>`;
+      <div class="inv-bar-wrap"><div class="inv-bar" style="width:${pct.toFixed(1)}%"></div></div>
+      <span class="inv-val-ea">${fmtR(v)} ea</span>
+      <span class="inv-val-total">${fmtR(totalV)}</span>
+      <button class="btn btn-sm btn-danger" onclick="removeGem(${origIdx})">×</button>`;
     row.appendChild(right);
     list.appendChild(row);
   });
-
   const total=inventory.reduce((s,e)=>s+gv([...e.slots].sort((a,b)=>b-a))*e.qty,0);
   const totalQty=inventory.reduce((s,e)=>s+e.qty,0);
-  document.getElementById('inv-total').style.display='flex';
+  document.getElementById('inv-total-row').style.display='flex';
   document.getElementById('inv-total-val').textContent=`${fmtR(total)} (${totalQty} gems)`;
 }
 
 function onPupInputChange(val){
   const v=parseFloat(val);
-  if(isNaN(v)||v<5||v>60)return;
-  P_UP=v/100;
-  refreshAll();
+  if(!isNaN(v)&&v>=5&&v<=60){P_UP=v/100;localStorage.setItem('gemCalc_pup',P_UP);refreshAll();}
 }
-
 function onRecalcTrialsChange(val){
   RECALC_TRIALS=parseInt(val);
   document.getElementById('recalc-trials-out').textContent=val;
-  const mins=Math.round(RECALC_TRIALS*0.1);
-  document.getElementById('recalc-hint').textContent=`${RECALC_TRIALS} sims × 6 tiers ≈ ${mins} min`;
 }
-
 function refreshAll(){updateVal();renderInv();renderCostTable();}
 
 function normalizeSlotCosts(rawCosts){
-  const p=P_UP, pFail=1-p;
-  const slotProb=new Array(7).fill(0);
+  const p=P_UP,pFail=1-p,slotProb=new Array(7).fill(0);
   for(let r=0;r<40;r++){
-    const pR=Math.pow(p,r)*pFail;
-    if(pR<1e-12)break;
+    const pR=Math.pow(p,r)*pFail;if(pR<1e-12)break;
     for(let k=0;k<=Math.min(r,6);k++){
-      let binom=1; for(let i=0;i<k;i++)binom*=(r-i)/(i+1);
+      let binom=1;for(let i=0;i<k;i++)binom*=(r-i)/(i+1);
       if(k<6){slotProb[k]+=pR*binom*Math.pow(1/3,k)*Math.pow(2/3,r-k);}
-      else{
-        let pkge6=0;
-        for(let j=6;j<=r;j++){let b2=1;for(let i=0;i<j;i++)b2*=(r-i)/(i+1);pkge6+=b2*Math.pow(1/3,j)*Math.pow(2/3,r-j);}
-        slotProb[6]+=pR*pkge6; break;
-      }
+      else{let p6=0;for(let j=6;j<=r;j++){let b2=1;for(let i=0;i<j;i++)b2*=(r-i)/(i+1);p6+=b2*Math.pow(1/3,j)*Math.pow(2/3,r-j);}slotProb[6]+=pR*p6;break;}
     }
   }
   let evOld=0;
@@ -452,42 +632,32 @@ async function recalcCosts(){
   recalcRunning=true;
   document.getElementById('recalc-btn').disabled=true;
   const log=document.getElementById('recalc-log');
-  const progWrap=document.getElementById('recalc-prog-wrap');
-  const progBar=document.getElementById('recalc-prog-bar');
-  progWrap.style.display='block';
-  progBar.style.width='0%';
+  const pw=document.getElementById('recalc-prog-wrap'),pb=document.getElementById('recalc-prog-bar');
+  pw.style.display='block';pb.style.width='0%';
   const TARGETS=[[1,1,1],[2,2,2],[3,3,3],[4,4,4],[5,5,5],[6,6,6]];
   const rawCosts=[0];
-  const totalSteps=TARGETS.length*RECALC_TRIALS;
-  let stepsDone=0;
+  const totalSteps=TARGETS.length*RECALC_TRIALS;let stepsDone=0;
   for(let ti=0;ti<TARGETS.length;ti++){
-    const target=TARGETS[ti];
-    const tierName=TIERS[ti+1];
-    const allCosts=[];
+    const target=TARGETS[ti],tn=TIERS[ti+1],ac=[];
     for(let trial=0;trial<RECALC_TRIALS;trial++){
       const winners=[];let raw=0,met=false;
       while(!met&&raw<300000){
-        const batch=Array.from({length:BATCH},cutGem);
-        raw+=BATCH;
+        const batch=Array.from({length:BATCH},cutGem);raw+=BATCH;
         winners.push(tournament(batch));
-        if(meetTarget(tournament(winners.slice()),target)){met=true;}
+        if(meetTarget(tournament(winners.slice()),target))met=true;
       }
-      if(met)allCosts.push(raw);
+      if(met)ac.push(raw);
       stepsDone++;
-      if(stepsDone%5===0){
-        progBar.style.width=Math.round(stepsDone/totalSteps*100)+'%';
-        log.textContent=`Calibrating ${tierName}/${tierName}/${tierName}... ${trial+1}/${RECALC_TRIALS}`;
-        await new Promise(r=>setTimeout(r,0));
-      }
+      if(stepsDone%5===0){pb.style.width=Math.round(stepsDone/totalSteps*100)+'%';log.textContent=`Calibrating ${tn}/${tn}/${tn}... ${trial+1}/${RECALC_TRIALS}`;await new Promise(r=>setTimeout(r,0));}
     }
-    const avg=allCosts.reduce((s,v)=>s+v,0)/allCosts.length;
+    const avg=ac.reduce((s,v)=>s+v,0)/ac.length;
     rawCosts.push(avg/3);
-    log.textContent=`${tierName}/${tierName}/${tierName} done — avg ${fmt(avg)} raw (${ti+1}/6)`;
+    log.textContent=`${tn}/${tn}/${tn} done — avg ${fmt(avg)} raw (${ti+1}/6)`;
     await new Promise(r=>setTimeout(r,0));
   }
-  const normalized=normalizeSlotCosts(rawCosts);
-  SLOT_COST=Object.fromEntries(normalized.map((c,i)=>[i,c]));
-  progWrap.style.display='none';
+  const norm=normalizeSlotCosts(rawCosts);
+  SLOT_COST=Object.fromEntries(norm.map((c,i)=>[i,c]));
+  pw.style.display='none';
   log.textContent=`Done! F/F/F = ${fmt(SLOT_COST[0]*3)} raw · ${(P_UP*100).toFixed(3)}% · ${RECALC_TRIALS} sims/tier`;
   refreshAll();
   document.getElementById('recalc-btn').disabled=false;
@@ -508,4 +678,8 @@ function showTab(name,el){
 
 renderCostTable();
 renderInv();
+// Sync input to saved value
+document.getElementById('pup-input').value=(P_UP*100).toFixed(3);
 </script>
+</body>
+</html>
